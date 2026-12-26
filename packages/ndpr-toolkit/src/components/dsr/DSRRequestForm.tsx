@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { RequestType } from '../../types/dsr';
+import { useSubmissionResult } from '../../hooks/useSubmissionResult';
 import { resolveClass } from '../../utils/styling';
 import { sanitizeInput } from '../../utils/sanitize';
 import { useNDPRLocale } from '../NDPRProvider';
@@ -52,6 +53,9 @@ export interface DSRRequestFormProps {
   
   /**
    * Callback function called when form is submitted
+   *
+   * Return a promise to have the form wait for it: the confirmation shows only
+   * when it resolves, and `submitErrorMessage` shows if it rejects.
    */
   onSubmit: (data: DSRFormSubmission) => void;
 
@@ -100,6 +104,13 @@ export interface DSRRequestFormProps {
    */
   confirmationMessage?: string;
   
+  /**
+   * Message shown when the submission fails, i.e. when `onSubmit` returns a
+   * promise that rejects. The form keeps its values so it can be sent again.
+   * @default "We could not submit your request, and it has not been recorded. Please try again."
+   */
+  submitErrorMessage?: string;
+
   /**
    * Whether to require identity verification
    * @default true
@@ -181,6 +192,7 @@ export const DSRRequestForm: React.FC<DSRRequestFormProps> = ({
   buttonClassName = "",
   showConfirmation = true,
   confirmationMessage = "Your request has been submitted successfully. You will receive a confirmation email shortly.",
+  submitErrorMessage = "We could not submit your request, and it has not been recorded. Please try again.",
   requireIdentityVerification = true,
   identifierTypes = [
     { id: "email", label: "Email Address" },
@@ -191,7 +203,7 @@ export const DSRRequestForm: React.FC<DSRRequestFormProps> = ({
   labels = {},
   classNames,
   unstyled = false,
-  isSubmitting = false,
+  isSubmitting: isSubmittingProp = false,
   defaultValues,
   onReset
 }) => {
@@ -224,6 +236,8 @@ export const DSRRequestForm: React.FC<DSRRequestFormProps> = ({
   const [additionalInfo, setAdditionalInfo] = useState<Record<string, string | number | boolean | null>>(defaultValues?.additionalInfo || {});
   const [requestDescription, setRequestDescription] = useState<string>(defaultValues?.description || "");
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const { isPending, hasFailed, track } = useSubmissionResult();
+  const isSubmitting = isSubmittingProp || isPending;
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleReset = () => {
@@ -321,11 +335,9 @@ export const DSRRequestForm: React.FC<DSRRequestFormProps> = ({
       submittedAt: Date.now()
     };
 
-    onSubmit(formData);
-    
-    if (showConfirmation) {
-      setIsSubmitted(true);
-    }
+    track(onSubmit(formData), () => {
+      if (showConfirmation) setIsSubmitted(true);
+    });
   };
   
   // 3.5: semantic class composition — defaults map to .ndpr-dsr-form BEM
@@ -643,6 +655,10 @@ export const DSRRequestForm: React.FC<DSRRequestFormProps> = ({
               For more information, please refer to our Privacy Policy.
             </p>
           </div>
+
+          {hasFailed && (
+            <p role="alert" className={unstyled ? '' : 'ndpr-form-field__error'}>{submitErrorMessage}</p>
+          )}
 
           {/* Form Actions */}
           <div className={unstyled ? '' : 'ndpr-dsr-form__actions'}>

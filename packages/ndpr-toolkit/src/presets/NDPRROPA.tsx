@@ -3,6 +3,7 @@ import { ROPAManager } from '../components/ropa/ROPAManager';
 import type { ROPAManagerClassNames } from '../components/ropa/ROPAManager';
 import type { RecordOfProcessingActivities, ProcessingRecord } from '../types/ropa';
 import type { StorageAdapter } from '../adapters/types';
+import { saveToAdapter } from './save-to-adapter';
 
 const DEFAULT_ROPA: RecordOfProcessingActivities = {
   id: 'ndpr-ropa-default',
@@ -29,6 +30,11 @@ export interface NDPRROPACopy {
 export interface NDPRROPAProps {
   initialData?: RecordOfProcessingActivities;
   adapter?: StorageAdapter<RecordOfProcessingActivities>;
+  /**
+   * Called when `adapter.save()` throws or rejects. The change is still on
+   * screen but not stored, so tell the user or retry. Logged when omitted.
+   */
+  onSaveError?: (ctx: { error: unknown }) => void;
   classNames?: ROPAManagerClassNames;
   unstyled?: boolean;
 
@@ -41,6 +47,7 @@ export interface NDPRROPAProps {
 export const NDPRROPA: React.FC<NDPRROPAProps> = ({
   initialData,
   adapter,
+  onSaveError,
   classNames,
   unstyled,
   copy,
@@ -51,15 +58,23 @@ export const NDPRROPA: React.FC<NDPRROPAProps> = ({
     if (!adapter) return;
     let cancelled = false;
     const doLoad = async () => {
-      const saved = await adapter.load();
-      if (!cancelled && saved) setRopa(saved);
+      try {
+        const saved = await adapter.load();
+        if (!cancelled && saved) setRopa(saved);
+      } catch {
+        // Adapter failure shouldn't break the UI — keep the in-memory state.
+      }
     };
-    doLoad();
+    void doLoad();
     return () => { cancelled = true; };
   }, [adapter]);
 
   const persist = (updated: RecordOfProcessingActivities) => {
-    if (adapter) adapter.save(updated);
+    if (!adapter) return;
+    void saveToAdapter(
+      'NDPRROPA', adapter, updated,
+      onSaveError && ((error) => onSaveError({ error })),
+    );
   };
 
   const handleAddRecord = (record: ProcessingRecord) => {

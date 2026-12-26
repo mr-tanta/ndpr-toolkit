@@ -3,6 +3,7 @@ import { CrossBorderTransferManager } from '../components/cross-border/CrossBord
 import type { CrossBorderTransferManagerClassNames } from '../components/cross-border/CrossBorderTransferManager';
 import type { CrossBorderTransfer } from '../types/cross-border';
 import type { StorageAdapter } from '../adapters/types';
+import { saveToAdapter } from './save-to-adapter';
 
 /**
  * UX copy overrides for the NDPRCrossBorder preset. Pass any subset to
@@ -24,6 +25,11 @@ export interface NDPRCrossBorderProps {
   initialData?: CrossBorderTransfer[];
 
   adapter?: StorageAdapter<CrossBorderTransfer[]>;
+  /**
+   * Called when `adapter.save()` throws or rejects. The change is still on
+   * screen but not stored, so tell the user or retry. Logged when omitted.
+   */
+  onSaveError?: (ctx: { error: unknown }) => void;
   classNames?: CrossBorderTransferManagerClassNames;
   unstyled?: boolean;
 
@@ -36,6 +42,7 @@ export interface NDPRCrossBorderProps {
 export const NDPRCrossBorder: React.FC<NDPRCrossBorderProps> = ({
   initialData,
   adapter,
+  onSaveError,
   classNames,
   unstyled,
   copy,
@@ -73,7 +80,11 @@ export const NDPRCrossBorder: React.FC<NDPRCrossBorderProps> = ({
   }, [adapter]);
 
   const persist = (updated: CrossBorderTransfer[]) => {
-    if (adapter) adapter.save(updated);
+    if (!adapter) return;
+    void saveToAdapter(
+      'NDPRCrossBorder', adapter, updated,
+      onSaveError && ((error) => onSaveError({ error })),
+    );
   };
 
   const handleAddTransfer = (
