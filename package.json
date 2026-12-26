@@ -1,6 +1,6 @@
 {
   "name": "@tantainnovative/ndpr-toolkit",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "private": false,
   "packageManager": "pnpm@10.34.1",
   "description": "Nigeria Data Protection Toolkit — enterprise-grade compliance components for the Nigeria Data Protection Act (NDPA) 2023",
@@ -11,20 +11,25 @@
       "lodash": ">=4.17.21",
       "glob": "^7.2.3",
       "tar": ">=7.5.10",
-      "brace-expansion": ">=5.0.7",
+      "brace-expansion": ">=5.0.12",
       "js-yaml": "^4.3.0",
       "yaml": ">=2.8.3",
       "picomatch": ">=2.3.2",
       "flatted": ">=3.4.2",
-      "dompurify": ">=3.4.12",
+      "dompurify": ">=3.5.0",
+      "effect": "^3.22.1",
       "esbuild": ">=0.28.1",
       "@protobufjs/utf8": ">=1.1.1",
-      "fast-xml-parser": ">=5.7.0",
+      "fast-xml-parser": ">=5.12.0",
       "fast-xml-builder": ">=1.1.7",
-      "fast-uri": "^3.1.4",
+      "fast-uri": "^3.1.9",
       "postcss": ">=8.5.18",
-      "sharp": ">=0.35.0",
-      "ws": ">=8.20.1"
+      "sharp": ">=0.35.5",
+      "ws": ">=8.23.0",
+      "minimatch@10": "^11.0.8",
+      "proxy-addr": "^2.0.8",
+      "nanoid@5": "^5.1.16",
+      "deepmerge-ts": "^8.0.2"
     }
   },
   "scripts": {
@@ -45,6 +50,7 @@
     "build:recipes": "pnpm --filter @tantainnovative/ndpr-recipes build",
     "lint": "eslint .",
     "test": "jest",
+    "test:browser": "playwright test",
     "test:serial": "jest --runInBand",
     "test:coverage": "jest --coverage --coverageReporters=text-summary --coverageReporters=lcov --collectCoverageFrom='packages/ndpr-toolkit/src/**/*.ts' --collectCoverageFrom='packages/ndpr-toolkit/src/**/*.tsx' --collectCoverageFrom='!packages/ndpr-toolkit/src/**/*.d.ts' --collectCoverageFrom='!packages/ndpr-toolkit/src/__tests__/**'",
     "verify:ci": "pnpm lint && pnpm build:lib && pnpm typecheck:recipes && pnpm exec tsc --noEmit && pnpm verify:create-ndpr && pnpm typecheck:storybook && pnpm test:serial && pnpm build:storybook && pnpm verify:tarball --skip-build",
@@ -366,12 +372,14 @@
     }
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "^21.2.1",
     "@commitlint/config-conventional": "^21.2.0",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
     "@microsoft/api-extractor": "^7.58.12",
-    "@next/mdx": "^16.2.12",
+    "@next/mdx": "^16.4.6",
+    "@playwright/test": "^1.66.1",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-label": "^2.1.15",
     "@radix-ui/react-slot": "^1.3.3",
@@ -403,7 +411,7 @@
     "jspdf": "^4.2.1",
     "lint-staged": "^17.3.0",
     "lucide-react": "1.29.0",
-    "next": "^16.2.12",
+    "next": "^16.4.6",
     "postcss": "^8.5.26",
     "posthog-js": "^1.413.3",
     "posthog-node": "^5.47.3",
@@ -417,7 +425,7 @@
     "tsup": "^8.5.1",
     "tw-animate-css": "^1.4.0",
     "typescript": "^6.0.3",
-    "vite": "^8.2.1",
+    "vite": "^8.2.5",
     "yaml": "^2.9.0"
   }
 }

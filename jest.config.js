@@ -19,6 +19,7 @@ const customJestConfig = {
     '<rootDir>/node_modules/',
     '<rootDir>/.next/',
     '<rootDir>/out/',
+    '<rootDir>/e2e/',
     '<rootDir>/src/__tests__/helpers/',
     '<rootDir>/src/__tests__/mocks/'
   ],

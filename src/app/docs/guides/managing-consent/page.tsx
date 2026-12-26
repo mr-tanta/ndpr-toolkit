@@ -370,6 +370,49 @@ async function recordConsentEvent(userId, consents, eventType) {
         </div>
       </section>
 
+      <section id="enforcing-consent" className="mb-8">
+        <h2 className="text-2xl font-bold mb-4">Enforcing Consent</h2>
+        <p className="mb-4">
+          Recording a choice does not stop a tracker. Wrap anything that needs consent in <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">ConsentGate</code>, and
+          load third-party scripts with <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">ConsentScript</code>. Both deny by default: on the server, before a choice
+          is made, and until a save has succeeded.
+        </p>
+        <pre className="bg-card border border-border text-foreground p-4 rounded-xl overflow-x-auto mb-4"><code>{`import { ConsentGate, ConsentScript } from '@tantainnovative/ndpr-toolkit/consent';
+
+<ConsentScript
+  category="analytics"
+  src="https://analytics.example.com/script.js"
+  onWithdraw={() => window.location.reload()}
+/>
+
+<ConsentGate category="marketing" fallback={<p>Allow marketing cookies to watch.</p>}>
+  <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Product demo" />
+</ConsentGate>`}</code></pre>
+        <ul className="list-disc pl-6 mb-4 space-y-2">
+          <li>
+            <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">category</code> is the <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">id</code> of a consent option. Pass an array to require several.
+          </li>
+          <li>
+            <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">NDPRConsent</code>, <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">useConsent</code>, and a <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">ConsentBanner</code> that manages its own storage update the gate for you. If you persist
+            consent yourself, for example with <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">ConsentManager</code> or <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">{'manageStorage={false}'}</code>, call <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">publishConsent(settings)</code> after loading it and after
+            saving it. Until you do, a withdrawal made there does not reach the gate.
+          </li>
+          <li>
+            Removing a script tag does not undo what the script already did. Use <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">onWithdraw</code> to clear its
+            cookies or reload the page.
+          </li>
+          <li>
+            For Google tags, add <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">{"<GoogleConsentMode />"}</code>. It maps <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">analytics</code>, <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">marketing</code> and <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">preferences</code> to Google&apos;s
+            Consent Mode v2 types; pass <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">mapping</code> if your categories differ. Make your usual gtag config calls as
+            normal. If a Google tag loads before consent, put <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">googleConsentDefaultSnippet()</code> in an inline script above it so it starts
+            denied.
+          </li>
+          <li>
+            Outside React, use <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">hasPublishedConsent(category)</code> and <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">subscribeToConsent(listener)</code> from <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">/core</code>.
+          </li>
+        </ul>
+      </section>
+
       <section id="complete-implementation" className="mb-8">
         <h2 className="text-2xl font-bold mb-4">Complete Implementation Example</h2>
         <p className="mb-4">
