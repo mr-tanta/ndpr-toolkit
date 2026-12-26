@@ -12,11 +12,14 @@ import '@tantainnovative/ndpr-toolkit/styles';
 
 const params = new URLSearchParams(location.search);
 
-const adapters = {
-  cookie: () => cookieAdapter<ConsentSettings>('ndpr_consent'),
-  api: () => apiAdapter<ConsentSettings>('/api/consent'),
-};
-const adapter = adapters[params.get('adapter') as keyof typeof adapters]?.();
+function createAdapter() {
+  switch (params.get('adapter')) {
+    case 'cookie': return cookieAdapter<ConsentSettings>('ndpr_consent');
+    case 'api': return apiAdapter<ConsentSettings>('/api/consent');
+    default: return undefined;
+  }
+}
+const adapter = createAdapter();
 
 function App() {
   if (params.get('view') === 'dsr') return <NDPRSubjectRights submitTo="/api/dsr" />;
