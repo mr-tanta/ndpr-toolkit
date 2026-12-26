@@ -35,7 +35,7 @@ Released alongside `@tantainnovative/create-ndpr@0.5.3`. `@tantainnovative/ndpr-
 
 ### Dependencies
 
-* Development and docs-site dependencies move past every security advisory open on the repository, including `next` 16.4.6 and `vite` 8.4. None of them ship in the published package.
+* Development and docs-site dependencies move past 28 of the 30 security advisories open on the repository, including `next` 16.4.6 and `vite` 8.4. The other two affect `nanoid`, which comes in through the optional `docx` peer, and `deepmerge-ts`, which comes in through `prisma` in the recipes workspace. None of these packages are bundled in the published package.
 
 ### Tests
 
