@@ -25,6 +25,7 @@ export type {
   UseConsentReturn,
   ConsentPersistenceOperation,
 } from './hooks/useConsent';
+export { useConsentGranted } from './hooks/useConsentGranted';
 export { useDCPMI } from './hooks/useDCPMI';
 export type { DCPMIInput, DCPMIClassification, DCPMIClassificationOptions } from './utils/dcpmi';
 export { useCookieScan } from './hooks/useCookieScan';
