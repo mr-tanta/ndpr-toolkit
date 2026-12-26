@@ -46,6 +46,10 @@ overrides:
   # api-extractor pins minimatch 10.x exactly; the ReDoS fixes are in 11.0.8.
   minimatch@10: '^11.0.8'
   proxy-addr: '^2.0.8'
+  # Only the 5.x that docx uses; postcss needs its own nanoid 3.x.
+  nanoid@5: '^5.1.16'
+  # @prisma/config 6 pins 7.1.5 exactly; Prisma 7 itself moved to 8.0.2.
+  deepmerge-ts: '^8.0.2'
   fast-xml-builder: '>=1.1.7'
   # next declares sharp ^0.34.5 as an optional dep, but 0.34.x inherits libvips
   # CVEs (CVE-2026-33327 et al). Safe to force: the site builds with
