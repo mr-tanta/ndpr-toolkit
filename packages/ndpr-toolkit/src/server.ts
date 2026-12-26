@@ -224,6 +224,11 @@ export {
   appendAuditEntry,
   CLIENT_CONSENT_ACTIVITY_NOTICE,
 } from './utils/consent-audit';
+export {
+  googleConsentDefaultSnippet,
+  DEFAULT_GOOGLE_CONSENT_MAPPING,
+} from './utils/google-consent';
+export type { GoogleConsentMapping, GoogleConsentType } from './utils/google-consent';
 export { sanitizeInput } from './utils/sanitize';
 
 // ---------------------------------------------------------------------------
