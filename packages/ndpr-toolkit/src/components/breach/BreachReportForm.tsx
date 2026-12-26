@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { BreachCategory, BreachReport } from '../../types/breach';
+import { useSubmissionResult } from '../../hooks/useSubmissionResult';
 import { resolveClass } from '../../utils/styling';
 import { sanitizeInput } from '../../utils/sanitize';
 import { assessBreachNotification } from '../../utils/breach-notification';
@@ -112,6 +113,9 @@ export interface BreachReportFormProps {
   
   /**
    * Callback function called when form is submitted
+   *
+   * Return a promise to have the form wait for it: the confirmation shows only
+   * when it resolves, and `submitErrorMessage` shows if it rejects.
    */
   onSubmit: (data: BreachFormSubmission) => void;
 
@@ -178,6 +182,13 @@ export interface BreachReportFormProps {
   confirmationMessage?: string;
   
   /**
+   * Message shown when the submission fails, i.e. when `onSubmit` returns a
+   * promise that rejects. The form keeps its values so it can be sent again.
+   * @default "The report could not be submitted, and it has not been recorded. Please try again."
+   */
+  submitErrorMessage?: string;
+
+  /**
    * Whether to allow file attachments
    * @default true
    */
@@ -241,9 +252,10 @@ export const BreachReportForm: React.FC<BreachReportFormProps> = ({
   buttonClassName = "",
   classNames: cn = {},
   unstyled = false,
-  isSubmitting = false,
+  isSubmitting: isSubmittingProp = false,
   showConfirmation = true,
   confirmationMessage = "Your breach report has been submitted successfully. The data protection team has been notified.",
+  submitErrorMessage = "The report could not be submitted, and it has not been recorded. Please try again.",
   allowAttachments = true,
   maxAttachments = 5,
   maxFileSize = 5 * 1024 * 1024, // 5MB
@@ -308,6 +320,8 @@ export const BreachReportForm: React.FC<BreachReportFormProps> = ({
   const [initialActions, setInitialActions] = useState<string>(defaultValues?.initialActions || "");
   const [attachments, setAttachments] = useState<File[]>([]);
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const { isPending, hasFailed, track } = useSubmissionResult();
+  const isSubmitting = isSubmittingProp || isPending;
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Live NDPC-notification readiness derived from the current field values.
@@ -558,11 +572,9 @@ export const BreachReportForm: React.FC<BreachReportFormProps> = ({
       }))
     };
 
-    onSubmit(formData);
-    
-    if (showConfirmation) {
-      setIsSubmitted(true);
-    }
+    track(onSubmit(formData), () => {
+      if (showConfirmation) setIsSubmitted(true);
+    });
   };
   
   if (isSubmitted) {
@@ -1128,6 +1140,10 @@ export const BreachReportForm: React.FC<BreachReportFormProps> = ({
             </p>
           </div>
           
+          {hasFailed && (
+            <p role="alert" className={unstyled ? '' : 'ndpr-form-field__error'}>{submitErrorMessage}</p>
+          )}
+
           {/* Form Actions */}
           <div className="mt-6 relative flex gap-3">
             {isSubmitting && cn.loadingOverlay && (

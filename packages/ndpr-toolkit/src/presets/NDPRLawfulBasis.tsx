@@ -3,6 +3,7 @@ import { LawfulBasisTracker } from '../components/lawful-basis/LawfulBasisTracke
 import type { LawfulBasisTrackerClassNames } from '../components/lawful-basis/LawfulBasisTracker';
 import type { ProcessingActivity } from '../types/lawful-basis';
 import type { StorageAdapter } from '../adapters/types';
+import { saveToAdapter } from './save-to-adapter';
 
 /**
  * UX copy overrides for the NDPRLawfulBasis preset. Pass any subset to
@@ -24,6 +25,11 @@ export interface NDPRLawfulBasisProps {
   initialData?: ProcessingActivity[];
 
   adapter?: StorageAdapter<ProcessingActivity[]>;
+  /**
+   * Called when `adapter.save()` throws or rejects. The change is still on
+   * screen but not stored, so tell the user or retry. Logged when omitted.
+   */
+  onSaveError?: (ctx: { error: unknown }) => void;
   classNames?: LawfulBasisTrackerClassNames;
   unstyled?: boolean;
 
@@ -36,6 +42,7 @@ export interface NDPRLawfulBasisProps {
 export const NDPRLawfulBasis: React.FC<NDPRLawfulBasisProps> = ({
   initialData,
   adapter,
+  onSaveError,
   classNames,
   unstyled,
   copy,
@@ -73,7 +80,11 @@ export const NDPRLawfulBasis: React.FC<NDPRLawfulBasisProps> = ({
   }, [adapter]);
 
   const persist = (updated: ProcessingActivity[]) => {
-    if (adapter) adapter.save(updated);
+    if (!adapter) return;
+    void saveToAdapter(
+      'NDPRLawfulBasis', adapter, updated,
+      onSaveError && ((error) => onSaveError({ error })),
+    );
   };
 
   const handleAddActivity = (

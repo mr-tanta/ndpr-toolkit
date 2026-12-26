@@ -3,6 +3,7 @@ import { BreachReportForm } from '../components/breach/BreachReportForm';
 import type { BreachReportFormClassNames, BreachFormSubmission } from '../components/breach/BreachReportForm';
 import type { BreachCategory } from '../types/breach';
 import type { StorageAdapter } from '../adapters/types';
+import { saveToAdapter } from './save-to-adapter';
 
 const DEFAULT_CATEGORIES: BreachCategory[] = [
   {
@@ -97,8 +98,9 @@ export interface NDPRBreachReportProps {
   };
 
   /**
-   * Called when a `submitTo` POST fails (network error or non-2xx
-   * response). Receives the underlying error or Response.
+   * Called when a submission is not recorded: a `submitTo` POST that fails
+   * (network error or non-2xx response), or an `adapter` save that throws or
+   * rejects (`error` only). Receives the underlying error or Response.
    */
   onSubmitError?: (ctx: { error?: unknown; response?: Response }) => void;
 
@@ -128,6 +130,7 @@ export const NDPRBreachReport: React.FC<NDPRBreachReportProps> = ({
   onSubmitSuccess,
 }) => {
   const handleSubmit = async (data: BreachFormSubmission) => {
+    let recorded = !submitTo;
     if (submitTo) {
       const headers = typeof submitOptions?.headers === 'function'
         ? submitOptions.headers()
@@ -139,6 +142,7 @@ export const NDPRBreachReport: React.FC<NDPRBreachReportProps> = ({
           credentials: submitOptions?.credentials ?? 'same-origin',
           body: JSON.stringify(data),
         });
+        recorded = response.ok;
         if (!response.ok) {
           onSubmitError?.({ response });
         } else if (onSubmitSuccess) {
@@ -155,9 +159,16 @@ export const NDPRBreachReport: React.FC<NDPRBreachReportProps> = ({
         onSubmitError?.({ error });
       }
     } else if (adapter) {
-      adapter.save(data);
+      const saved = saveToAdapter(
+        'NDPRBreachReport', adapter, data,
+        onSubmitError && ((error) => onSubmitError({ error })),
+      );
+      // Await only when needed, so onSubmit stays synchronous for sync adapters.
+      recorded = typeof saved === 'boolean' ? saved : await saved;
     }
-    onSubmit(data);
+    await onSubmit(data);
+    // Tells the form to show its error instead of the confirmation.
+    if (!recorded) throw new Error('[ndpr-toolkit] NDPRBreachReport submission was not recorded');
   };
 
   // copy.description wins; otherwise `description` prop; otherwise the
