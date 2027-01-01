@@ -2,14 +2,49 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## Unreleased
+## [6.3.0](https://github.com/mr-tanta/ndpr-toolkit/compare/v6.2.0...v6.3.0) (2026-12-26)
+
+Consent that lasts, and consent that is enforced. `NDPRConsent` now remembers a choice stored through an adapter, forms stop confirming submissions that failed, and new components keep trackers off the page until a visitor agrees. No export or prop is removed, but read **Behavior Changes** below.
+
+Released alongside `@tantainnovative/create-ndpr@0.5.3`. `@tantainnovative/ndpr-recipes@0.4.1` and the unscoped `create-ndpr@1.0.0` alias are unchanged.
+
+### Features
+
+* **consent:** `ConsentGate` renders its children only while the given categories are granted, and `ConsentScript` adds a third-party script only then. Both deny by default, including on the server and while a first save is pending. `useConsentGranted` is the hook behind them.
+* **consent:** `GoogleConsentMode` keeps Google Consent Mode v2 in step with the visitor's choice. `googleConsentDefaultSnippet` returns the denied defaults for pages whose Google tag loads before consent.
+* **consent:** `publishConsent`, `getPublishedConsent`, `hasPublishedConsent` and `subscribeToConsent` expose the consent in force on the page, for code that stores consent itself or does not use React. They are also in `/core`.
+* **presets:** `NDPRLawfulBasis`, `NDPRCrossBorder` and `NDPRROPA` accept `onSaveError`. `DSRRequestForm` and `BreachReportForm` accept `submitErrorMessage`.
+
+### Bug Fixes
+
+* **consent:** `NDPRConsent` saved to its `adapter` but never loaded from it, so visitors were asked again on every page load, and each answer was saved again. This affected every adapter, including the API adapter in Next.js apps scaffolded by `create-ndpr`. It now loads once on mount and stays hidden until the load settles.
+* **consent:** when an async save failed, the `NDPRConsent` banner closed as though the choice had been recorded. It now reopens.
+* **dsr, breach:** `NDPRSubjectRights` and `NDPRBreachReport` showed "Request Submitted" or "Report Submitted" even when the server refused the submission or the adapter failed to save. They now show an error and keep what was typed. If you use either preset with `submitTo` or an adapter, check your server logs for refused submissions whose senders were told they had succeeded.
+* **presets:** a failed adapter save no longer becomes an unhandled promise rejection. It goes to `onSubmitError` or `onSaveError`, or to a console warning that leaves out the submitted data.
+
+### Behavior Changes
+
+* `NDPRConsent` calls `adapter.load()` on mount. With `apiAdapter` that is a new `GET` to your endpoint. If the endpoint does not support it, the banner shows, as before.
+* `DSRRequestForm` and `BreachReportForm` wait when `onSubmit` returns a promise: the submit button is disabled until it settles, and a rejection shows the error message instead of the confirmation. Handlers that return nothing behave as before.
+* `NDPRSubjectRights`, `NDPRBreachReport` and `NDPRDPIA` call `onSubmitError` for adapter failures too, with `error` and no `response`.
+* A `ConsentBanner` that manages its own storage asks again when the stored choice is older than 13 months or malformed, as `useConsent` already did.
+
+### Packages
+
+* **create-ndpr:** generated scaffolds now pin `@tantainnovative/ndpr-toolkit@6.3.0`, which makes their existing consent `load()` take effect.
+
+### Dependencies
+
+* Development and docs-site dependencies move past 28 of the 30 security advisories open on the repository, including `next` 16.4.6 and `vite` 8.4. The other two affect `nanoid`, which comes in through the optional `docx` peer, and `deepmerge-ts`, which comes in through `prisma` in the recipes workspace. None of these packages are bundled in the published package.
 
 ### Tests
 
+* **browser:** a Playwright suite runs the built package in Chromium. Consent survives a reload with each kind of storage, no tracker is requested before consent, failed saves are visible, and the banner and DSR form pass axe's WCAG 2.1 AA checks. Known gap: in the default dark palette, white text on primary buttons falls short of AA contrast.
 * **audit:** the perfect-posture audit pins `asOf` to 2026-06-01. The fixture review dates are 2026-05-01, and the RoPA review window is 6 months, so a live clock past early November 2026 scored that posture 97 instead of 100.
 
 ### Documentation
 
+* **consent:** the README and the Managing Consent guide cover enforcing consent, and the presets guide covers adapter failures.
 * **site:** the landing page gains a "New in v6.2" evidence-tools section, with CLI and library samples taken from real output, and links to the evidence tools guide, `/how-many-data-subjects` and `/report-am`. Stale claims are corrected: the test count (1,296 to 1,500+), the score section's "letter grade" and "A to F" wording (the score uses the ratings excellent, good, needs-work and critical), the Postgres and Redis adapters (the package ships localStorage, cookie, session, memory and API adapters, and Prisma and Drizzle come from `ndpr-recipes`), and the claim that eight modules cover "every requirement" of the Act. The site header's hard-coded `v5` tag is now read from `package.json` at build time, and the page metadata and JSON-LD list the new tools.
 * **blog:** four posts gave only the higher Section 48(4) fine tier, the higher of N10 million or 2% of annual gross revenue. `understanding-ndpa-2023`, `ndpa-vs-gdpr-key-differences` and `ndpa-penalties-what-businesses-need-to-know` now also give the tier for organisations that are not of major importance: the higher of N2 million or 2%. The penalties post also drops its claim that fines for smaller controllers are "a few hundred thousand Naira". The CAR filing guide and the registration guide keep the N10 million figure, because organisations that file a CAR are of major importance, and now name the tier. The docs-site compliance checklist introduction gives both tiers. The figures match `estimateStatutoryCeiling`.
 * **marketing:** the stakes tweet in the X thread gave "up to 2% of annual gross revenue or ₦10M" as the fine for every organisation. It now reads "Fine cap: higher of 2% of revenue or ₦10M (₦2M if not of major importance)", the same two Section 48(4) tiers the blog gives, and the tweet stays under X's 280-character limit.

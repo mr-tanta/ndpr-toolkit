@@ -71,6 +71,14 @@ jobs:
       - name: Run tests with coverage
         run: pnpm test:coverage
 
+      - name: Run browser tests
+        # Real Chromium against the built dist: consent survives a reload, no
+        # tracker loads before consent, and the banner and DSR form pass axe.
+        if: matrix.node-version == '22.x'
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm test:browser
+
       - name: Build Storybook
         run: pnpm build:storybook
 

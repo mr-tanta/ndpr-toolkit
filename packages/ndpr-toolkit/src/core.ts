@@ -40,6 +40,18 @@ export { mergeLocale } from './utils/locale';
 
 // All utility functions
 export { validateConsentStructured, validateConsentOptionsStructured } from './utils/consent';
+export {
+  publishConsent,
+  getPublishedConsent,
+  hasPublishedConsent,
+  subscribeToConsent,
+} from './utils/consent-store';
+export {
+  connectGoogleConsent,
+  googleConsentDefaultSnippet,
+  DEFAULT_GOOGLE_CONSENT_MAPPING,
+} from './utils/google-consent';
+export type { GoogleConsentMapping, GoogleConsentType } from './utils/google-consent';
 export type { StructuredValidationError, StructuredValidationResult } from './utils/consent';
 export {
   createAuditEntry,

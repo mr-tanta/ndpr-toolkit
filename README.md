@@ -34,6 +34,8 @@ The toolkit ships **zero-config presets**, **pluggable storage adapters**, **com
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/mr-tanta/ndpr-toolkit/tree/main/examples/nextjs-app)
 [![Open in CodeSandbox](https://codesandbox.io/static/img/play-codesandbox.svg)](https://codesandbox.io/p/github/mr-tanta/ndpr-toolkit/main/examples/nextjs-app)
 
+> **What's new in 6.3.0:** `NDPRConsent` now restores consent from its `adapter`; before, every visitor on a cookie or API adapter was asked again on each page load. The DSR and breach forms no longer confirm a submission that failed. New: `ConsentGate`, `ConsentScript` and `GoogleConsentMode`.
+>
 > **What's new in 6.0.0:** A production-boundary hardening release. Tenant, subject, actor, and role authority are server-controlled; recipe business/audit writes are atomic; consent replay uses canonical safe-integer client timestamps; breach duties fail closed unless complete correlated evidence establishes otherwise; and CAR configuration/provenance is strictly validated. Fresh scaffolds from `@tantainnovative/create-ndpr@0.5.0` cover all 15 framework/layout/ORM combinations. The unscoped `create-ndpr@1.0.0` alias remains unchanged and delegates to the latest scoped CLI. Backend users upgrading to `@tantainnovative/ndpr-recipes@0.3.0` from `0.1.x` or `0.2.0` must use the reviewed [`migrations/0.3.0` guide](./packages/ndpr-recipes/migrations/0.3.0/README.md) rather than a blind schema push. Full upgrade path: [5.7 → 6.0 migration guide](https://ndprtoolkit.com.ng/docs/guides/migrating-5-7-to-6-0).
 >
 > **What's new in 5.5:** The **`ndpr audit` CLI** scores a compliance config against the toolkit engine (compliance score + GAID 2025 DCPMI / CAR / breach checks) and exits non-zero on failure — a drop-in CI gate. The same logic is exported as `runNdprAudit` / `formatNdprAuditReport` from `/server`. See the [audit CLI guide](https://ndprtoolkit.com.ng/docs/guides/audit-cli).
@@ -97,6 +99,33 @@ import { cookieAdapter, apiAdapter, composeAdapters, localStorageAdapter } from 
   localStorageAdapter('ndpr_consent'),
 )} />
 ```
+
+The adapter is read once on mount, and the banner stays hidden until that settles, so returning visitors are not asked again (since 6.3.0). If an async save fails, the banner reopens.
+
+**Hold trackers back until there is consent.** A banner records a choice; `ConsentScript` and `ConsentGate` enforce it. Nothing is requested from the script's URL before the category is granted.
+
+```tsx
+'use client';
+
+import { ConsentGate, ConsentScript, GoogleConsentMode } from '@tantainnovative/ndpr-toolkit/consent';
+
+export function Trackers() {
+  return (
+    <>
+      <ConsentScript category="analytics" src="https://analytics.example.com/script.js" />
+
+      <ConsentGate category="marketing" fallback={<p>Allow marketing cookies to watch this video.</p>}>
+        <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Product demo" />
+      </ConsentGate>
+
+      {/* Only if you use Google tags: Consent Mode v2, denied until granted */}
+      <GoogleConsentMode />
+    </>
+  );
+}
+```
+
+Categories are the `id`s of your consent options. `NDPRConsent`, `useConsent`, and a `ConsentBanner` that manages its own storage all feed the gate. If you persist consent yourself, call `publishConsent(settings)` after loading and after saving it. Removing a script cannot undo what it already did, so use `ConsentScript`'s `onWithdraw` to clear cookies or reload. More in the [consent guide](https://ndprtoolkit.com.ng/docs/guides/managing-consent#enforcing-consent).
 
 The full SSR pattern (cookie read server-side → banner hydrates already-resolved, no flash) is in the [Server-Side Storage guide](https://ndprtoolkit.com.ng/docs/guides/server-side-storage).
 

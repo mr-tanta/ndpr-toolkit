@@ -3,6 +3,7 @@ import { DSRRequestForm } from '../components/dsr/DSRRequestForm';
 import type { DSRRequestFormClassNames, DSRFormSubmission } from '../components/dsr/DSRRequestForm';
 import type { RequestType } from '../types/dsr';
 import type { StorageAdapter } from '../adapters/types';
+import { saveToAdapter } from './save-to-adapter';
 
 const DEFAULT_REQUEST_TYPES: RequestType[] = [
   {
@@ -113,8 +114,9 @@ export interface NDPRSubjectRightsProps {
   };
 
   /**
-   * Called when a `submitTo` POST fails (network error or non-2xx
-   * response). Receives the underlying error or Response.
+   * Called when a submission is not recorded: a `submitTo` POST that fails
+   * (network error or non-2xx response), or an `adapter` save that throws or
+   * rejects (`error` only). Receives the underlying error or Response.
    */
   onSubmitError?: (ctx: { error?: unknown; response?: Response }) => void;
 
@@ -157,6 +159,7 @@ export const NDPRSubjectRights: React.FC<NDPRSubjectRightsProps> = ({
   onSubmitSuccess,
 }) => {
   const handleSubmit = async (data: DSRFormSubmission) => {
+    let recorded = !submitTo;
     if (submitTo) {
       // Public-form mode: fire-and-forget POST to the consumer's backend.
       // No local state, no adapter required — just a single network call.
@@ -170,6 +173,7 @@ export const NDPRSubjectRights: React.FC<NDPRSubjectRightsProps> = ({
           credentials: submitOptions?.credentials ?? 'same-origin',
           body: JSON.stringify(data),
         });
+        recorded = response.ok;
         if (!response.ok) {
           onSubmitError?.({ response });
         } else if (onSubmitSuccess) {
@@ -190,9 +194,16 @@ export const NDPRSubjectRights: React.FC<NDPRSubjectRightsProps> = ({
         onSubmitError?.({ error });
       }
     } else if (adapter) {
-      adapter.save(data);
+      const saved = saveToAdapter(
+        'NDPRSubjectRights', adapter, data,
+        onSubmitError && ((error) => onSubmitError({ error })),
+      );
+      // Await only when needed, so onSubmit stays synchronous for sync adapters.
+      recorded = typeof saved === 'boolean' ? saved : await saved;
     }
-    onSubmit(data);
+    await onSubmit(data);
+    // Tells the form to show its error instead of the confirmation.
+    if (!recorded) throw new Error('[ndpr-toolkit] NDPRSubjectRights submission was not recorded');
   };
 
   return (
