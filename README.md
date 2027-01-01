@@ -258,7 +258,7 @@ Vite is client-only by default — no extra wiring needed. The toolkit's preset 
 
 ### Bun + Next.js 16 (App Router)
 
-`next` in this repo is `^16.2.12`. `--yes` skips the prompts. `--typescript`, `--app`, `--tailwind`, and `--use-bun` are the current `create-next-app` flags.
+`next` in this repo is `^16.4.6`. `--yes` skips the prompts. `--typescript`, `--app`, `--tailwind`, and `--use-bun` are the current `create-next-app` flags.
 
 ```bash
 bun create next-app@latest my-ndpr-app --typescript --app --tailwind --use-bun --yes
@@ -413,33 +413,43 @@ Every stateful component accepts an `adapter` prop. Built-in adapters ship out o
 
 ```ts
 import {
-  localStorageAdapter,    // browser localStorage
+  localStorageAdapter,    // default for browsers
   sessionStorageAdapter,  // cleared on tab close
   cookieAdapter,          // server-readable cookies
   apiAdapter,             // HTTP endpoint (any backend)
-  memoryAdapter,          // in-process, good for tests
+  memoryAdapter,          // in-process, good for SSR / tests
   composeAdapters,        // fan-out writes to multiple stores
 } from '@tantainnovative/ndpr-toolkit/adapters';
-import type { ConsentSettings } from '@tantainnovative/ndpr-toolkit';
-
-const consentStore = composeAdapters(
-  apiAdapter<ConsentSettings>('/api/consent', {
-    headers: { Authorization: `Bearer ${token}` },
-  }),
-  localStorageAdapter<ConsentSettings>('ndpr_consent'),
-);
-
-await consentStore.save(settings);
-const current = await consentStore.load();
 ```
 
-`NDPRLawfulBasis`, `NDPRCrossBorder`, and `NDPRROPA` load and save through an `adapter` prop. `NDPRConsent` only writes to the adapter you pass, and it does not read it back. For the consent banner, omit `adapter` and let it use `localStorage`, or use the `ConsentBanner` cookie pattern in the quickstart.
-
-```ts
-const cookies = cookieAdapter('ndpr-consent', { expires: 180 });
+**localStorage (default browser behaviour):**
+```tsx
+<NDPRConsent adapter={localStorageAdapter('ndpr_consent')} />
 ```
 
-`expires` defaults to **180 days** (since 3.10.5). NDPA Section 26 doesn't pin a number, but 6 months is the common practice for non-essential cookies and matches what regulators have published elsewhere. Long enough to avoid daily re-prompting, short enough that consent stays meaningful.
+**API endpoint:**
+```tsx
+<NDPRConsent adapter={apiAdapter('/api/consent', {
+  headers: { Authorization: `Bearer ${token}` },
+})} />
+```
+
+**Write to API + keep a local cache:**
+```tsx
+import { composeAdapters, apiAdapter, localStorageAdapter } from '@tantainnovative/ndpr-toolkit/adapters';
+
+<NDPRConsent adapter={composeAdapters(
+  apiAdapter('/api/consent'),
+  localStorageAdapter('ndpr_consent'),
+)} />
+```
+
+**Cookie (server-readable, for SSR consent gating):**
+```tsx
+<NDPRConsent adapter={cookieAdapter('ndpr_consent', { expires: 180 })} />
+```
+
+`expires` defaults to **180 days** (since 3.10.5). NDPA Section 26 doesn't pin a number, but 6 months is the common practice for non-essential cookies and matches what regulators have published elsewhere — long enough to avoid daily re-prompting, short enough that consent stays meaningful.
 
 ---
 
@@ -1016,7 +1026,7 @@ The **Nigeria Data Protection Act (NDPA) 2023** replaced the NDPR 2019 and estab
 
 ## TypeScript
 
-Written in TypeScript. This repository typechecks on TypeScript 6 (`typescript` `^6.0.3` in `package.json`). The published `.d.ts` files do not require TypeScript 6. The examples pin TypeScript 5.7.
+Written in TypeScript. This repository typechecks on TypeScript 6 (`typescript` `^6.0.3` in `package.json`). The published `.d.ts` files do not require TypeScript 6. The examples use TypeScript 5.
 
 All types are exported:
 
