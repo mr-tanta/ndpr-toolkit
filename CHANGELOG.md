@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## Unreleased
+
+### Documentation
+
+* **readme:** the opening now describes 6.3.0 in a "Current release" section, cites `@tantainnovative/create-ndpr@0.5.3` and `@tantainnovative/ndpr-recipes@0.4.1`, and replaces the stacked "What's new" notes for 6.0.0, 5.5 and earlier. The consent quickstart says that, with no `adapter`, the banner keeps consent in `localStorage` under `ndpr_consent`. The peer-dependency install block gains npm and yarn lines. The Bun guide targets Next.js 16. The TypeScript badge reads 6. The bundlephobia badge is removed because the shields endpoint renders a rate-limit error. A 1280x640 social preview is at `.github/social-preview.png`.
+
 ## [6.3.0](https://github.com/mr-tanta/ndpr-toolkit/compare/v6.2.0...v6.3.0) (2026-12-26)
 
 Consent that lasts, and consent that is enforced. `NDPRConsent` now remembers a choice stored through an adapter, forms stop confirming submissions that failed, and new components keep trackers off the page until a visitor agrees. No export or prop is removed, but read **Behavior Changes** below.

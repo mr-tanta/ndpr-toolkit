@@ -4,10 +4,9 @@
 
 [![npm version](https://img.shields.io/npm/v/@tantainnovative/ndpr-toolkit.svg)](https://www.npmjs.com/package/@tantainnovative/ndpr-toolkit)
 [![npm downloads](https://img.shields.io/npm/dm/@tantainnovative/ndpr-toolkit.svg)](https://www.npmjs.com/package/@tantainnovative/ndpr-toolkit)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5%2B-3178C6.svg)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/license/mit)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6.svg)](https://www.typescriptlang.org/)
 [![CI](https://github.com/mr-tanta/ndpr-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mr-tanta/ndpr-toolkit/actions/workflows/ci.yml)
-[![Bundle Size](https://img.shields.io/bundlephobia/minzip/@tantainnovative/ndpr-toolkit)](https://bundlephobia.com/package/@tantainnovative/ndpr-toolkit)
 
 ## What this is
 
@@ -27,22 +26,24 @@ If this saves you a week of wiring privacy ops into product, star the repo and o
 
 ---
 
-The toolkit ships **zero-config presets**, **pluggable storage adapters**, **compound components**, **structured-error validators**, a **compliance score engine**, and **seven shipped locales** (en, yo, ig, ha, pcm, ar, fr) — eight production-ready modules covering consent, data subject rights, DPIA, breach notification, privacy policies, lawful basis, cross-border transfers, and ROPA. **5.2–5.5 add an NDPC GAID 2025 layer**: a DCPMI designation classifier, a Compliance Audit Returns scheduler, a Section 40 / Article 33 breach-notification checker (wired live into `BreachReportForm`), and an **`ndpr audit` CLI** that gates compliance in CI.
-
 **[Documentation](https://ndprtoolkit.com.ng)** | **[Live Demos](https://ndprtoolkit.com.ng/ndpr-demos)** | **[npm](https://www.npmjs.com/package/@tantainnovative/ndpr-toolkit)** | **[Blog](https://ndprtoolkit.com.ng/blog)** | **[Latest Release](https://github.com/mr-tanta/ndpr-toolkit/releases/latest)**
 
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/mr-tanta/ndpr-toolkit/tree/main/examples/nextjs-app)
 [![Open in CodeSandbox](https://codesandbox.io/static/img/play-codesandbox.svg)](https://codesandbox.io/p/github/mr-tanta/ndpr-toolkit/main/examples/nextjs-app)
 
-> **What's new in 6.3.0:** `NDPRConsent` now restores consent from its `adapter`; before, every visitor on a cookie or API adapter was asked again on each page load. The DSR and breach forms no longer confirm a submission that failed. New: `ConsentGate`, `ConsentScript` and `GoogleConsentMode`.
->
-> **What's new in 6.0.0:** A production-boundary hardening release. Tenant, subject, actor, and role authority are server-controlled; recipe business/audit writes are atomic; consent replay uses canonical safe-integer client timestamps; breach duties fail closed unless complete correlated evidence establishes otherwise; and CAR configuration/provenance is strictly validated. Fresh scaffolds from `@tantainnovative/create-ndpr@0.5.0` cover all 15 framework/layout/ORM combinations. The unscoped `create-ndpr@1.0.0` alias remains unchanged and delegates to the latest scoped CLI. Backend users upgrading to `@tantainnovative/ndpr-recipes@0.3.0` from `0.1.x` or `0.2.0` must use the reviewed [`migrations/0.3.0` guide](./packages/ndpr-recipes/migrations/0.3.0/README.md) rather than a blind schema push. Full upgrade path: [5.7 → 6.0 migration guide](https://ndprtoolkit.com.ng/docs/guides/migrating-5-7-to-6-0).
->
-> **What's new in 5.5:** The **`ndpr audit` CLI** scores a compliance config against the toolkit engine (compliance score + GAID 2025 DCPMI / CAR / breach checks) and exits non-zero on failure — a drop-in CI gate. The same logic is exported as `runNdprAudit` / `formatNdprAuditReport` from `/server`. See the [audit CLI guide](https://ndprtoolkit.com.ng/docs/guides/audit-cli).
->
-> **NDPC GAID 2025 utilities (5.2–5.4):** `classifyDCPMI` (DCPMI designation tier + fee estimate), `generateComplianceAuditReturn` (CAR initial-audit + annual filing schedule), and `assessBreachNotification` (Section 40 / Article 33 notification completeness) — each pure, React-free, and exposed as a hook. `BreachReportForm` now renders a live NDPC-notification readiness panel as it's filled in.
->
-> **Earlier highlights:** Structured-result validators are the only shape — `{ field, code, message }[]` with stable codes; uniform `onAdd` / `onUpdate` / `onArchive` callbacks; `NDPRDPIA.onResult(result)` (5.0). Arabic + French locales with RTL-correct CSS (4.1.0). React 17 dropped; `^18 || ^19` (4.0.0). Full history in the [CHANGELOG](https://github.com/mr-tanta/ndpr-toolkit/blob/main/CHANGELOG.md).
+## Current release: 6.3.0
+
+`6.3.0` matches `package.json` and the published npm package. `NDPRConsent` now restores consent from its `adapter`. Before, every visitor on a cookie or API adapter was asked again on each page load. The DSR and breach forms no longer confirm a submission that failed. `ConsentGate` and `ConsentScript` are new and hold trackers back until a visitor agrees, and `GoogleConsentMode` keeps Google Consent Mode v2 in step with that choice. See [Quickstart](#quickstart).
+
+No export or prop is removed, but read the Behavior Changes in the [6.3.0 release notes](https://github.com/mr-tanta/ndpr-toolkit/releases/tag/v6.3.0) before you upgrade. `NDPRConsent` calls `adapter.load()` on mount, and with `apiAdapter` that is a new `GET` to your endpoint.
+
+6.2.0 added evidence tools on top of the 6.0 production boundary: derived DCPMI counts, the Section 48(4) fine ceiling, Nigerian PII scanning, Section 37 decision receipts, DSR outcomes where a right collides with a retention duty, RoPA drafts from `/// @ndpr` Prisma annotations, and GAID 2025 Article 40 grievance packets. Records that affect a person are drafts. A named reviewer approves them before they go to a data subject or the NDPC. See [Evidence Tools](#evidence-tools).
+
+The companion packages in this repo are `@tantainnovative/create-ndpr@0.5.3` and `@tantainnovative/ndpr-recipes@0.4.1`. The unscoped `create-ndpr@1.0.0` alias is unchanged and still delegates to the latest scoped CLI.
+
+Upgrading from 5.x: read the [5.7 to 6.0 migration guide](https://ndprtoolkit.com.ng/docs/guides/migrating-5-7-to-6-0). 6.0 made tenant, subject, actor, and role authority server-controlled, made recipe writes atomic, and made breach duties fail closed unless complete correlated evidence says otherwise. If a database was created with `@tantainnovative/ndpr-recipes` `0.1.x` or `0.2.0`, apply the reviewed [`migrations/0.3.0` guide](./packages/ndpr-recipes/migrations/0.3.0/README.md) before installing `0.4.1`. Do not push the new schema over those tables.
+
+`classifyDCPMI`, `generateComplianceAuditReturn`, `assessBreachNotification`, and the `ndpr audit` CLI have shipped since 5.2 through 5.5. Older notes are in the [CHANGELOG](https://github.com/mr-tanta/ndpr-toolkit/blob/main/CHANGELOG.md).
 
 > **Legal source transparency:** See [Legal Basis & Citations](https://ndprtoolkit.com.ng/docs/guides/legal-basis-and-citations) for NDPA 2023 module references, NDPC GAID 2025 DCPMI/CAR utility references, and audit CLI boundaries, plus the linked governance policy for regulatory changes.
 >
@@ -79,7 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-That's it — `NDPRConsent` defaults to `localStorageAdapter`, so consent persists across page loads with zero backend code.
+With no `adapter`, the banner writes consent to `localStorage` under `ndpr_consent` and reads it back on the next visit, so consent persists across page loads with no backend code.
 
 **Want server-side persistence?** Pass any `StorageAdapter`:
 
@@ -188,6 +189,12 @@ Install UI peer dependencies (only needed if you use the higher-level Radix-base
 # pnpm
 pnpm add @radix-ui/react-switch @radix-ui/react-tabs @radix-ui/react-label @radix-ui/react-slot lucide-react tailwind-merge clsx class-variance-authority
 
+# npm
+npm install @radix-ui/react-switch @radix-ui/react-tabs @radix-ui/react-label @radix-ui/react-slot lucide-react tailwind-merge clsx class-variance-authority
+
+# yarn
+yarn add @radix-ui/react-switch @radix-ui/react-tabs @radix-ui/react-label @radix-ui/react-slot lucide-react tailwind-merge clsx class-variance-authority
+
 # Bun
 bun add @radix-ui/react-switch @radix-ui/react-tabs @radix-ui/react-label @radix-ui/react-slot lucide-react tailwind-merge clsx class-variance-authority
 ```
@@ -249,10 +256,12 @@ bun dev
 
 Vite is client-only by default — no extra wiring needed. The toolkit's preset components ship with the `"use client"` directive already injected.
 
-### Bun + Next.js 15 (App Router)
+### Bun + Next.js 16 (App Router)
+
+`next` in this repo is `^16.4.6`. `--yes` skips the prompts. `--typescript`, `--app`, `--tailwind`, and `--use-bun` are the current `create-next-app` flags.
 
 ```bash
-bun create next-app@latest my-ndpr-app --typescript --app --tailwind
+bun create next-app@latest my-ndpr-app --typescript --app --tailwind --use-bun --yes
 cd my-ndpr-app
 bun add @tantainnovative/ndpr-toolkit
 ```
@@ -1017,7 +1026,9 @@ The **Nigeria Data Protection Act (NDPA) 2023** replaced the NDPR 2019 and estab
 
 ## TypeScript
 
-Written in TypeScript. All types are exported:
+Written in TypeScript. This repository typechecks on TypeScript 6 (`typescript` `^6.0.3` in `package.json`). The published `.d.ts` files do not require TypeScript 6. The examples use TypeScript 5.
+
+All types are exported:
 
 ```typescript
 import type {
