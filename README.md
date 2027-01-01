@@ -31,11 +31,15 @@ If this saves you a week of wiring privacy ops into product, star the repo and o
 [![Open in StackBlitz](https://developer.stackblitz.com/img/open_in_stackblitz.svg)](https://stackblitz.com/github/mr-tanta/ndpr-toolkit/tree/main/examples/nextjs-app)
 [![Open in CodeSandbox](https://codesandbox.io/static/img/play-codesandbox.svg)](https://codesandbox.io/p/github/mr-tanta/ndpr-toolkit/main/examples/nextjs-app)
 
-## Current release: 6.2.0
+## Current release: 6.3.0
 
-`6.2.0` matches `package.json` and the published npm package. It adds evidence tools on top of the 6.0 production boundary: derived DCPMI counts, the Section 48(4) fine ceiling, Nigerian PII scanning, Section 37 decision receipts, DSR outcomes where a right collides with a retention duty, RoPA drafts from `/// @ndpr` Prisma annotations, and GAID 2025 Article 40 grievance packets. Records that affect a person are drafts. A named reviewer approves them before they go to a data subject or the NDPC. See [Evidence Tools](#evidence-tools).
+`6.3.0` matches `package.json` and the published npm package. `NDPRConsent` now restores consent from its `adapter`. Before, every visitor on a cookie or API adapter was asked again on each page load. The DSR and breach forms no longer confirm a submission that failed. `ConsentGate` and `ConsentScript` are new and hold trackers back until a visitor agrees, and `GoogleConsentMode` keeps Google Consent Mode v2 in step with that choice. See [Quickstart](#quickstart).
 
-The companion packages in this repo are `@tantainnovative/create-ndpr@0.5.2` and `@tantainnovative/ndpr-recipes@0.4.1`. The unscoped `create-ndpr@1.0.0` alias is unchanged and still delegates to the latest scoped CLI.
+No export or prop is removed, but read the Behavior Changes in the [6.3.0 release notes](https://github.com/mr-tanta/ndpr-toolkit/releases/tag/v6.3.0) before you upgrade. `NDPRConsent` calls `adapter.load()` on mount, and with `apiAdapter` that is a new `GET` to your endpoint.
+
+6.2.0 added evidence tools on top of the 6.0 production boundary: derived DCPMI counts, the Section 48(4) fine ceiling, Nigerian PII scanning, Section 37 decision receipts, DSR outcomes where a right collides with a retention duty, RoPA drafts from `/// @ndpr` Prisma annotations, and GAID 2025 Article 40 grievance packets. Records that affect a person are drafts. A named reviewer approves them before they go to a data subject or the NDPC. See [Evidence Tools](#evidence-tools).
+
+The companion packages in this repo are `@tantainnovative/create-ndpr@0.5.3` and `@tantainnovative/ndpr-recipes@0.4.1`. The unscoped `create-ndpr@1.0.0` alias is unchanged and still delegates to the latest scoped CLI.
 
 Upgrading from 5.x: read the [5.7 to 6.0 migration guide](https://ndprtoolkit.com.ng/docs/guides/migrating-5-7-to-6-0). 6.0 made tenant, subject, actor, and role authority server-controlled, made recipe writes atomic, and made breach duties fail closed unless complete correlated evidence says otherwise. If a database was created with `@tantainnovative/ndpr-recipes` `0.1.x` or `0.2.0`, apply the reviewed [`migrations/0.3.0` guide](./packages/ndpr-recipes/migrations/0.3.0/README.md) before installing `0.4.1`. Do not push the new schema over those tables.
 
@@ -76,43 +80,55 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-With no `adapter`, the banner writes consent to `localStorage` under `ndpr_consent` and reads it back on the next visit. The banner owns that read and write.
+With no `adapter`, the banner writes consent to `localStorage` under `ndpr_consent` and reads it back on the next visit, so consent persists across page loads with no backend code.
 
-`NDPRConsent`'s `adapter` prop only receives the save. Passing one turns that `localStorage` off, and the preset does not call `adapter.load()`, so a cookie or API adapter on `NDPRConsent` will not restore a previous choice.
+**Want server-side persistence?** Pass any `StorageAdapter`:
 
-For a server-readable cookie, read it in the layout, pass `show` into `ConsentBanner`, and save with `cookieAdapter`. The cookie name in the worked example is `ndpr-consent` (the banner's built-in key, `ndpr_consent`, is a different store). `expires` defaults to 180 days.
+```tsx
+import { NDPRConsent } from '@tantainnovative/ndpr-toolkit/presets';
+import { cookieAdapter, apiAdapter, composeAdapters, localStorageAdapter } from '@tantainnovative/ndpr-toolkit/adapters';
+
+// Server-readable cookie (best for SSR consent gating)
+<NDPRConsent adapter={cookieAdapter('ndpr_consent', { expires: 180 })} />
+
+// Or POST to your own backend
+<NDPRConsent adapter={apiAdapter('/api/consent')} />
+
+// Or both — fan-out writes
+<NDPRConsent adapter={composeAdapters(
+  apiAdapter('/api/consent'),
+  localStorageAdapter('ndpr_consent'),
+)} />
+```
+
+The adapter is read once on mount, and the banner stays hidden until that settles, so returning visitors are not asked again (since 6.3.0). If an async save fails, the banner reopens.
+
+**Hold trackers back until there is consent.** A banner records a choice; `ConsentScript` and `ConsentGate` enforce it. Nothing is requested from the script's URL before the category is granted.
 
 ```tsx
 'use client';
 
-import { useMemo } from 'react';
-import { ConsentBanner } from '@tantainnovative/ndpr-toolkit/consent';
-import { cookieAdapter } from '@tantainnovative/ndpr-toolkit/adapters';
-import type { ConsentOption, ConsentSettings } from '@tantainnovative/ndpr-toolkit';
+import { ConsentGate, ConsentScript, GoogleConsentMode } from '@tantainnovative/ndpr-toolkit/consent';
 
-const options: ConsentOption[] = [
-  { id: 'essential', label: 'Essential', description: 'Required for the site to function', required: true, purpose: 'Site operation' },
-  { id: 'analytics', label: 'Analytics', description: 'Anonymous usage measurement', required: false, purpose: 'Product analytics' },
-];
-
-export function ConsentRoot({ show }: { show: boolean }) {
-  const adapter = useMemo(
-    () => cookieAdapter<ConsentSettings>('ndpr-consent', { expires: 180 }),
-    [],
-  );
-
+export function Trackers() {
   return (
-    <ConsentBanner
-      options={options}
-      manageStorage={false}
-      show={show}
-      onSave={(settings) => { void adapter.save(settings); }}
-    />
+    <>
+      <ConsentScript category="analytics" src="https://analytics.example.com/script.js" />
+
+      <ConsentGate category="marketing" fallback={<p>Allow marketing cookies to watch this video.</p>}>
+        <iframe src="https://www.youtube.com/embed/VIDEO_ID" title="Product demo" />
+      </ConsentGate>
+
+      {/* Only if you use Google tags: Consent Mode v2, denied until granted */}
+      <GoogleConsentMode />
+    </>
   );
 }
 ```
 
-The layout that parses the cookie and the other frameworks are in the [Server-Side Storage guide](https://ndprtoolkit.com.ng/docs/guides/server-side-storage).
+Categories are the `id`s of your consent options. `NDPRConsent`, `useConsent`, and a `ConsentBanner` that manages its own storage all feed the gate. If you persist consent yourself, call `publishConsent(settings)` after loading and after saving it. Removing a script cannot undo what it already did, so use `ConsentScript`'s `onWithdraw` to clear cookies or reload. More in the [consent guide](https://ndprtoolkit.com.ng/docs/guides/managing-consent#enforcing-consent).
+
+The full SSR pattern (cookie read server-side → banner hydrates already-resolved, no flash) is in the [Server-Side Storage guide](https://ndprtoolkit.com.ng/docs/guides/server-side-storage).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/mr-tanta/ndpr-toolkit/main/public/screenshots/consent-demo.png" alt="Consent Management Demo — interactive consent banner with state inspector" width="800" />

@@ -31,18 +31,27 @@ overrides:
   yaml: '>=2.8.3'
   picomatch: '>=2.3.2'
   flatted: '>=3.4.2'
-  dompurify: '>=3.4.12'
+  dompurify: '>=3.5.0'
+  # ^3 not >= — @prisma/config 6 pins effect 3.x exactly and cannot use 4.x.
+  effect: '^3.22.1'
   esbuild: '>=0.28.1'
-  brace-expansion: '>=5.0.7'
-  fast-xml-parser: '>=5.7.0'
+  brace-expansion: '>=5.0.12'
+  fast-xml-parser: '>=5.12.0'
   '@protobufjs/utf8': '>=1.1.1'
-  # ^3.1.4 not >=3.1.4 — host-confusion fixes landed in 3.1.3/3.1.4, but ajv
+  # ^3.1.9 not >=3.1.9 — host-confusion fixes landed in 3.1.3 to 3.1.9, but ajv
   # declares fast-uri ^3, so a >= pin would drag in the incompatible 4.x major.
-  fast-uri: '^3.1.4'
+  fast-uri: '^3.1.9'
   postcss: '>=8.5.18'
-  ws: '>=8.20.1'
+  ws: '>=8.23.0'
+  # api-extractor pins minimatch 10.x exactly; the ReDoS fixes are in 11.0.8.
+  minimatch@10: '^11.0.8'
+  proxy-addr: '^2.0.8'
+  # Only the 5.x that docx uses; postcss needs its own nanoid 3.x.
+  nanoid@5: '^5.1.16'
+  # @prisma/config 6 pins 7.1.5 exactly; Prisma 7 itself moved to 8.0.2.
+  deepmerge-ts: '^8.0.2'
   fast-xml-builder: '>=1.1.7'
   # next declares sharp ^0.34.5 as an optional dep, but 0.34.x inherits libvips
   # CVEs (CVE-2026-33327 et al). Safe to force: the site builds with
   # output:'export' + images.unoptimized, so sharp is never on the render path.
-  sharp: '>=0.35.0'
+  sharp: '>=0.35.5'

@@ -200,6 +200,11 @@ import { localStorageAdapter } from '@tantainnovative/ndpr-toolkit/adapters';
             <Link href="/docs/guides/adapters" className="text-primary hover:underline">adapters guide</Link> for the full surface.
           </li>
           <li>
+            <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">onSubmitError</code> on the form presets and <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">onSaveError</code> on the register presets (<code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">NDPRLawfulBasis</code>, <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">NDPRCrossBorder</code>, <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">NDPRROPA</code>) are called when the adapter
+            fails to save. The DSR and breach forms also show an error instead of their confirmation, and
+            {' '}<code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">NDPRConsent</code> reopens its banner.
+          </li>
+          <li>
             <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">classNames?: {`{ … }`}</code> — per-slot class
             overrides. Each preset forwards its own{' '}
             <code className="bg-card border border-border px-1.5 py-0.5 rounded text-sm">ClassNames</code> type from the underlying

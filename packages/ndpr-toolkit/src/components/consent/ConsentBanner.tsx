@@ -5,6 +5,7 @@ import { resolveClass } from '../../utils/styling';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useCookieScan } from '../../hooks/useCookieScan';
 import type { DeclaredCookie, CookieScanOptions } from '../../utils/cookie-scanner';
+import { isConsentCurrent, publishConsent } from '../../utils/consent-store';
 import { useNDPRLocale } from '../NDPRProvider';
 
 export interface ConsentAnalyticsEvent {
@@ -136,6 +137,8 @@ export interface ConsentBannerProps {
    * Set to false when an external storage mechanism (e.g., ConsentStorage)
    * is responsible for persisting consent settings under the same key.
    * This avoids race conditions where two writers target the same storage key.
+   * You then also own telling `ConsentGate` and friends about the choice: call
+   * `publishConsent(settings)` after loading it and after saving it.
    * @default true
    */
   manageStorage?: boolean;
@@ -303,37 +306,22 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
     });
     setConsents(initialConsents);
 
-    // Check if consent is already saved.
-    // When manageStorage is false the banner does not read from localStorage
-    // because an external mechanism (e.g. ConsentStorage) owns persistence.
-    if (show === undefined) {
-      if (!manageStorage) {
-        // Without storage access, default to showing the banner and let the
-        // parent control visibility via the `show` prop or `onSave` callback.
-        setIsOpen(true);
-      } else {
-        const savedConsentRaw = localStorage.getItem(storageKey);
-        if (savedConsentRaw) {
-          try {
-            const savedSettings: ConsentSettings = JSON.parse(savedConsentRaw);
-            // Version enforcement: if the stored version differs from the
-            // current prop, treat consent as stale and re-show the banner.
-            if (savedSettings.version !== version) {
-              setIsOpen(true);
-            } else {
-              setIsOpen(false);
-            }
-          } catch {
-            // Corrupted storage — show the banner
-            setIsOpen(true);
-          }
-        } else {
-          setIsOpen(true);
+    // A banner that owns its storage restores the saved choice. When
+    // manageStorage is false, whoever owns persistence does that instead.
+    let restored = false;
+    if (manageStorage) {
+      try {
+        const saved: ConsentSettings | null = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+        // Ask again when the choice is for another version, or is no longer valid.
+        if (isConsentCurrent(saved, version)) {
+          restored = true;
+          publishConsent(saved);
         }
+      } catch {
+        // Corrupted or blocked storage: treat it as no saved choice.
       }
-    } else {
-      setIsOpen(show);
     }
+    setIsOpen(show ?? !restored);
     // `show` is intentionally NOT in the dep array — a separate effect below
     // reacts to it. Including it here would re-run the storage-load logic
     // every time the parent toggles `show`, undoing the dismissal state.
@@ -414,6 +402,7 @@ export const ConsentBanner: React.FC<ConsentBannerProps> = ({
     // is responsible for persisting the settings received via onSave.
     if (manageStorage) {
       localStorage.setItem(storageKey, JSON.stringify(settings));
+      publishConsent(settings);
     }
 
     // Call onSave callback

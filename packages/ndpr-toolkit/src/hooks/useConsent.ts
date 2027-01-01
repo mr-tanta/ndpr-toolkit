@@ -13,6 +13,12 @@ import type {
 import { localStorageAdapter } from '../adapters/local-storage';
 import { sessionStorageAdapter } from '../adapters/session-storage';
 import { cookieAdapter } from '../adapters/cookie';
+import {
+  isConsentCurrent,
+  publishConsent,
+  withholdConsent,
+} from '../utils/consent-store';
+import { isPromiseLike } from '../utils/promise';
 
 export interface UseConsentOptions {
   /** Consent options to present to the user. */
@@ -84,15 +90,6 @@ function resolveAdapter(
     );
   }
   return localStorageAdapter<ConsentSettings>(storageKey);
-}
-
-function isPromiseLike<T>(value: unknown): value is PromiseLike<T> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'then' in value &&
-    typeof (value as { then?: unknown }).then === 'function'
-  );
 }
 
 interface LoadedStateSetters {
@@ -196,6 +193,8 @@ export function useConsent({
         return;
       }
       applyLoaded(loaded, version, setters);
+      // Finding nothing is not a withdrawal: another store may hold the choice.
+      if (isConsentCurrent(loaded, version)) publishConsent(loaded);
     };
 
     const failLoad = (error: unknown) => {
@@ -210,7 +209,7 @@ export function useConsent({
 
     try {
       const result = adapterRef.current.load();
-      if (isPromiseLike<ConsentSettings | null>(result)) {
+      if (isPromiseLike(result)) {
         void Promise.resolve(result).then(finishLoad, failLoad);
       } else {
         finishLoad(result);
@@ -252,7 +251,7 @@ export function useConsent({
 
       try {
         const result = invoke();
-        if (isPromiseLike<void>(result)) {
+        if (isPromiseLike(result)) {
           // Convert rejection into observable hook state rather than leaving an
           // unhandled promise rejection in a React event handler.
           return Promise.resolve(result).then(succeed, fail);
@@ -285,11 +284,15 @@ export function useConsent({
       setSettings(newSettings);
       setIsValid(true);
       setValidationErrors([]);
+      withholdConsent(newSettings);
       onChange?.(newSettings);
       return persist(
         'save',
         () => adapterRef.current.save(newSettings),
-        () => setShouldShowBanner(false),
+        () => {
+          setShouldShowBanner(false);
+          publishConsent(newSettings);
+        },
       );
     },
     [onChange, persist, version],
@@ -322,6 +325,7 @@ export function useConsent({
 
   const resetConsent = useCallback((): void | Promise<void> => {
     setSettings(null);
+    publishConsent(null);
     setShouldShowBanner(true);
     setIsValid(false);
     setValidationErrors([]);

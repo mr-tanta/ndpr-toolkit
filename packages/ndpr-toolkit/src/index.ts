@@ -2,6 +2,25 @@
 export { ConsentBanner } from './components/consent/ConsentBanner';
 export { ConsentManager } from './components/consent/ConsentManager';
 export { ConsentStorage } from './components/consent/ConsentStorage';
+export { ConsentGate, ConsentScript, GoogleConsentMode } from './components/consent/ConsentGate';
+export type {
+  ConsentGateProps,
+  ConsentScriptProps,
+  GoogleConsentModeProps,
+} from './components/consent/ConsentGate';
+export { useConsentGranted } from './hooks/useConsentGranted';
+export {
+  publishConsent,
+  getPublishedConsent,
+  hasPublishedConsent,
+  subscribeToConsent,
+} from './utils/consent-store';
+export {
+  connectGoogleConsent,
+  googleConsentDefaultSnippet,
+  DEFAULT_GOOGLE_CONSENT_MAPPING,
+} from './utils/google-consent';
+export type { GoogleConsentMapping, GoogleConsentType } from './utils/google-consent';
 export type { ConsentBannerClassNames, ConsentAnalyticsEvent } from './components/consent/ConsentBanner';
 export type { ConsentManagerClassNames } from './components/consent/ConsentManager';
 export type { ConsentStorageClassNames } from './components/consent/ConsentStorage';

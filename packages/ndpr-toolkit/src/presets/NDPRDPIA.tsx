@@ -4,6 +4,7 @@ import type { DPIAQuestionnaireClassNames } from '../components/dpia/DPIAQuestio
 import type { DPIAQuestion, DPIAResult, DPIARisk, DPIASection } from '../types/dpia';
 import { assessDPIARisk } from '../utils/dpia';
 import type { StorageAdapter } from '../adapters/types';
+import { saveToAdapter } from './save-to-adapter';
 import type { DPIAAnswerMap, DPIAAnswerValue } from '../hooks/useDPIA';
 
 /**
@@ -209,8 +210,9 @@ export interface NDPRDPIAProps {
   };
 
   /**
-   * Called when a `submitTo` POST fails (network error or non-2xx
-   * response).
+   * Called when a submission is not recorded: a `submitTo` POST that fails
+   * (network error or non-2xx response), or an `adapter` save that throws or
+   * rejects (`error` only).
    */
   onSubmitError?: (ctx: { error?: unknown; response?: Response }) => void;
 
@@ -352,7 +354,11 @@ export const NDPRDPIA: React.FC<NDPRDPIAProps> = ({
         onSubmitError?.({ error });
       }
     } else if (adapter) {
-      adapter.save(finalAnswers);
+      const saved = saveToAdapter(
+        'NDPRDPIA', adapter, finalAnswers,
+        onSubmitError && ((error) => onSubmitError({ error })),
+      );
+      if (typeof saved !== 'boolean') await saved;
     }
     onResult?.(buildDPIAResult(sections, finalAnswers));
   };
